@@ -1,0 +1,53 @@
+---
+import MenuList from './MenuList.astro';
+import { mainNav } from '../data/navigation';
+import { site } from '../config';
+
+interface Props { currentPath: string }
+const { currentPath } = Astro.props;
+---
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="logo" href="/" aria-label={`${site.name} – דף הבית`}>
+      <img src={encodeURI(site.logo)} alt={site.name} width="190" height="64" />
+    </a>
+
+    <a class="header-hotline" href={`tel:${site.phoneTel}`}>
+      <span>קו המידע</span>
+      <strong dir="ltr">{site.phone}</strong>
+    </a>
+
+    <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="site-nav">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+      <span>תפריט</span>
+    </button>
+
+    <nav id="site-nav" class="site-nav" aria-label="תפריט ראשי">
+      <MenuList items={mainNav} currentPath={currentPath} />
+    </nav>
+  </div>
+</header>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('.menu-toggle');
+  const nav = document.getElementById('site-nav');
+  toggle?.addEventListener('click', () => {
+    const open = nav?.classList.toggle('open') ?? false;
+    toggle.setAttribute('aria-expanded', String(open));
+  });
+
+  // Sub-menus: tap the arrow (or a label without a page) to open on phones.
+  document.querySelectorAll<HTMLButtonElement>('.site-nav .sub-toggle, .site-nav .menu-label').forEach((button) => {
+    button.addEventListener('click', () => {
+      const li = button.closest('li');
+      const open = li?.classList.toggle('open') ?? false;
+      button.setAttribute('aria-expanded', String(open));
+    });
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.site-nav li.open').forEach((li) => li.classList.remove('open'));
+    if (nav?.classList.contains('open')) { nav.classList.remove('open'); toggle?.setAttribute('aria-expanded', 'false'); toggle?.focus(); }
+  });
+</script>

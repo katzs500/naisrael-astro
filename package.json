@@ -1,0 +1,21 @@
+{
+  "name": "naisrael-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "אתר מכורים אנונימיים ישראל – גרסת Astro",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "copy-files": "node scripts/copy-files-from-old-site.mjs",
+    "copy-audio": "node scripts/copy-files-from-old-site.mjs --audio"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.2.1",
+    "astro": "^5.10.0"
+  },
+  "engines": {
+    "node": ">=20.3.0"
+  }
+}

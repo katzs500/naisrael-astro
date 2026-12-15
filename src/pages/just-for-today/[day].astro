@@ -1,0 +1,24 @@
+---
+// A page per reading: /just-for-today/12-16/
+import Base from '../../layouts/Base.astro';
+import JftReading from '../../components/JftReading.astro';
+import { getReadings } from '../../lib/jft';
+
+export async function getStaticPaths() {
+  const all = await getReadings();
+  return all.map((entry) => ({ params: { day: entry.data.day }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+---
+<Base title={`רק להיום – ${entry.data.dateLabel}: ${entry.data.title}`} description={entry.data.quote}>
+  <section class="page-hero">
+    <div class="container narrow">
+      <nav class="breadcrumbs" aria-label="מיקום בעמוד"><a href="/">דף הבית</a> › <a href="/just-for-today/">רק להיום</a> › <span>{entry.data.dateLabel}</span></nav>
+      <h1>רק להיום</h1>
+    </div>
+  </section>
+  <div class="container narrow page-body">
+    <JftReading entry={entry} />
+  </div>
+</Base>

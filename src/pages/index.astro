@@ -1,0 +1,123 @@
+---
+import Base from '../layouts/Base.astro';
+import JftReading from '../components/JftReading.astro';
+import { site } from '../config';
+import { getBuildDayReading } from '../lib/jft';
+import { renderFormSpec } from '../lib/forms.js';
+
+const reading = await getBuildDayReading();
+
+const contactForm = renderFormSpec(`
+name: צרו קשר – דף הבית
+text* half: שם פרטי
+tel* half: טלפון
+email: אי-מייל (לא חובה)
+submit: שליחה
+`);
+
+const learn = [
+  {
+    title: 'מה זה מכורים אנונימיים?',
+    text: 'זוהי תוכנית שמבוססת על עזרת מכור למכור. אנו נפגשים ונפגשות באופן קבוע כדי לעזור אחד לשני להישאר נקיים משימוש בסמים ולמצוא דרך חיים חדשה.',
+    href: '/about-na/what-is-na/',
+  },
+  {
+    title: 'איך זה עובד?',
+    text: 'תוכנית ההחלמה של מכורים אנונימיים מבוססת על רשת תמיכה הדדית. בפגישות אנ-איי המשתתפים חולקים וחולקות את ההצלחות והאתגרים שלהם בחיים נקיים משימוש בסמים באמצעות יישום העקרונות הכלולים בשניים-עשר הצעדים.',
+    href: '/about-na/how-it-works/',
+  },
+  {
+    title: 'לאנשי ונשות מקצוע',
+    text: 'בעמוד זה תמצאו מידע תמציתי אודות אנ-איי וכן תשובות על שאלות הנשאלות לעתים קרובות ע”י אנשי ונשות מקצוע.',
+    href: '/professionals/',
+  },
+];
+---
+<Base description={site.description}>
+  <section class="hero">
+    <div class="container hero-inner">
+      <div class="hero-text">
+        <h1>בעיית סמים? אנחנו יכולים ויכולות לעזור. היינו שם.</h1>
+        <p class="lead">מכורים אנונימיים היא תוכנית תמיכה ללא תשלום המבוססת על עזרה הדדית של מכורים ומכורות</p>
+        <div class="hero-actions">
+          <a class="button button-light" href="/meetings/">מציאת פגישה קרובה</a>
+          <a class="button button-outline" href="/about-na/am-i-an-addict/">האם זה מתאים לי?</a>
+        </div>
+        <p class="languages">
+          {site.otherLanguages.map((l) => <a href={l.href} lang={l.lang}>{l.label}</a>)}
+        </p>
+      </div>
+      <a class="hotline-card" href={`tel:${site.phoneTel}`}>
+        <span class="hotline-kicker">דברו איתנו!</span>
+        <span class="hotline-label">קו המידע</span>
+        <strong dir="ltr">{site.phone}</strong>
+        <span class="hotline-note">גם בסופי שבוע וחגים</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <p class="eyebrow">בואו ללמוד עלינו עוד</p>
+      <div class="feature">
+        <div class="feature-text">
+          <h2>האם אני מכור/ה?</h2>
+          <p>אם אתם מרגישים או מרגישות שהשימוש בסמים הפך מהנאה להרגל ומהרגל לבעיה, אנחנו במכורים אנונימיים יכולים לעזור.</p>
+          <a class="button" href="/about-na/am-i-an-addict/">קרא/י עוד</a>
+        </div>
+        <div class="video-embed">
+          <iframe src="https://player.vimeo.com/video/556675280?title=0&byline=0&portrait=0" title="מכורים אנונימיים – סרטון" loading="lazy" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+        </div>
+      </div>
+
+      <div class="card-grid">
+        {learn.map((c) => (
+          <a class="card" href={c.href}>
+            <h3>{c.title}</h3>
+            <p>{c.text}</p>
+            <span class="card-more">קרא/י עוד ←</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-tint">
+    <div class="container two-col">
+      <div class="panel">
+        <h2>פגישות</h2>
+        <p>אם אתם רוצים או רוצות להשתתף בפגישה של מכורים אנונימיים, לחצו ומצאו את הפגישה הקרובה ביותר. אין צורך להירשם – פשוט מגיעים.</p>
+        <div class="quick-days" id="quick-days"></div>
+        <a class="button" href="/meetings/">לכל הפגישות</a>
+      </div>
+      <div class="panel">
+        <p class="eyebrow">רק להיום</p>
+        <JftReading entry={reading} live compact />
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container two-col contact-block">
+      <div>
+        <h2>צרו איתנו קשר!</h2>
+        <p>קו המידע של מכורים אנונימיים: <a href={`tel:${site.phoneTel}`} dir="ltr">{site.phone}</a></p>
+        <p>אפשר גם למלא פרטים בטופס, ונחזור אליכם:</p>
+      </div>
+      <Fragment set:html={contactForm} />
+    </div>
+  </section>
+</Base>
+
+<script>
+  // "Meetings today" shortcut on the home page.
+  const days = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
+  const names = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+  const wd = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', weekday: 'short' }).format(new Date());
+  const i = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(wd);
+  const box = document.getElementById('quick-days');
+  if (box && i >= 0) {
+    box.innerHTML = `<a class="chip" href="/meetings/?day=${encodeURIComponent(days[i])}">פגישות היום (יום ${names[i]})</a>` +
+      `<a class="chip" href="/meetings/?cat=online">פגישות אונליין</a>`;
+  }
+</script>

@@ -1,0 +1,207 @@
+---
+// Meetings list. The data comes from src/data/meetings.csv
+// (open it in Excel / Google Sheets / LibreOffice to add, edit or remove meetings).
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import raw from '../../data/meetings.csv?raw';
+import { parseMeetings, formatText, CATEGORIES, DAYS } from '../../lib/meetings-data.js';
+import { meetingNotices } from '../../data/notices';
+import { site } from '../../config';
+
+const meetings = parseMeetings(raw);
+const count = (key: string) => meetings.filter((m) => m.category === key).length;
+const cities = [...new Set(meetings.map((m) => m.city).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he'));
+const languages = [...new Set(meetings.map((m) => m.language).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he'));
+const dayName = (k: string) => DAYS.find((d) => d.key === k)?.name ?? k;
+const searchText = (m: (typeof meetings)[number]) => [m.city, m.info, m.language].join(' ').toLowerCase();
+---
+<Base title="פגישות אנ-איי" description="רשימת כל פגישות מכורים אנונימיים בישראל – פגישות פיזיות, פגישות אונליין ופגישות פתוחות לקהל הרחב. אין צורך להירשם – פשוט מגיעים.">
+  <PageHeader title="פגישות אנ-איי" crumbs={[{ label: 'פגישות' }]} />
+
+  <div class="container page-body">
+    <div class="meetings-intro">
+      <div>
+        <h2>מהן פגישות אנ-איי?</h2>
+        <p>פגישות אנ-איי מיועדות למכורים בלבד או לאלה החושבים שאולי יש להם בעיית סמים. ניתן לקרוא הסבר על סוגי הפגישות <a href="/meetingsinfo/">בקישור הזה</a>. אין צורך להירשם – פשוט מגיעים.</p>
+        <p><a class="button button-small" href="/for-na-members/meetings-updates-2/">לשינוי או עדכון פגישה לחצו כאן</a></p>
+      </div>
+      {meetingNotices.length > 0 && (
+        <aside class="notices" aria-labelledby="notices-title">
+          <h2 id="notices-title">הודעות חשובות</h2>
+          <ul>
+            {meetingNotices.map((n) => <li set:html={formatText(n)} />)}
+          </ul>
+        </aside>
+      )}
+    </div>
+
+    <section class="finder" aria-label="חיפוש פגישה">
+      <div class="tabs" role="tablist" aria-label="סוג הפגישה">
+        {CATEGORIES.map((c, i) => (
+          <button type="button" role="tab" class="tab" data-cat={c.key} aria-selected={i === 0 ? 'true' : 'false'}>
+            {c.label} <span class="tab-count">{count(c.key)}</span>
+          </button>
+        ))}
+      </div>
+
+      <div class="filters">
+        <div class="day-chips" role="group" aria-label="יום בשבוע">
+          <button type="button" class="chip" data-day="" aria-pressed="false">כל הימים</button>
+          <button type="button" class="chip chip-today" data-day="today" aria-pressed="false">היום</button>
+          {DAYS.map((d) => <button type="button" class="chip" data-day={d.key} aria-pressed="false">{d.name}</button>)}
+        </div>
+        <div class="filter-row">
+          <label>
+            <span>ישוב</span>
+            <select id="f-city">
+              <option value="">כל הישובים</option>
+              {cities.map((c) => <option value={c}>{c}</option>)}
+            </select>
+          </label>
+          <label>
+            <span>שפה</span>
+            <select id="f-lang">
+              <option value="">כל השפות</option>
+              {languages.map((l) => <option value={l}>{l}</option>)}
+            </select>
+          </label>
+          <label class="grow">
+            <span>חיפוש חופשי</span>
+            <input id="f-q" type="search" placeholder="שם קבוצה, נושא, כתובת…" />
+          </label>
+        </div>
+      </div>
+
+      <p class="results-count" id="results-count" aria-live="polite"></p>
+
+      <div class="meeting-list" id="meeting-list">
+        {meetings.map((m) => (
+          <article
+            class="meeting"
+            data-cat={m.category}
+            data-day={m.day}
+            data-city={m.city}
+            data-lang={m.language}
+            data-search={searchText(m)}
+          >
+            <header class="meeting-head">
+              <span class="meeting-day">יום {dayName(m.day)}</span>
+              <span class="meeting-time" dir="ltr">{m.start}{m.end && `–${m.end}`}</span>
+            </header>
+            <h3 class="meeting-city">{m.city || 'פגישה'}</h3>
+            {m.info && <div class="meeting-info" set:html={formatText(m.info)} />}
+            <ul class="meeting-tags">
+              {m.language && <li>{m.language}</li>}
+              {m.smoking && <li>{m.smoking}</li>}
+            </ul>
+            <div class="meeting-actions">
+              {m.link && <a class="button button-small" href={m.link} target="_blank" rel="noopener">הצטרפות לפגישה</a>}
+              {m.map && <a class="button button-small button-outline-dark" href={m.map} target="_blank" rel="noopener">מפה</a>}
+              {m.waze && <a class="button button-small button-outline-dark" href={m.waze} target="_blank" rel="noopener">Waze</a>}
+            </div>
+            {m.contacts.length > 0 && (
+              <details class="meeting-contacts">
+                <summary>אנשי קשר</summary>
+                <ul>
+                  {m.contacts.map((c) => (
+                    <li>
+                      {c.name && <span>{c.name}</span>}
+                      {c.phone && <a href={`tel:${c.phone.replace(/[^\d+]/g, '')}`} dir="ltr">{c.phone}</a>}
+                      {c.email && <a href={`mailto:${c.email}`}>{c.email}</a>}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </article>
+        ))}
+      </div>
+      <p class="empty-state" id="empty-state" hidden>
+        לא נמצאו פגישות לפי הבחירה. נסו יום אחר או ישוב אחר – או התקשרו לקו המידע <a href={`tel:${site.phoneTel}`} dir="ltr">{site.phone}</a> ונעזור לכם למצוא פגישה.
+      </p>
+    </section>
+
+    <section class="update-help">
+      <h2>חשוב! עזרו לנו לשמור את לוח הפגישות מעודכן</h2>
+      <div class="card-grid">
+        <div class="card static">
+          <h3>הוספת קבוצה חדשה?</h3>
+          <p>נפתחה פגישה חדשה? הקבוצה שלכם לא מופיעה? עדכנו אותנו – ונעדכן את כולם. לעדכון פגישה פיזית <a href="/update-meeting/">לחצו כאן</a>. לעדכון פגישת אונליין (בזום) <a href="/update-online/">לחצו כאן</a>.</p>
+        </div>
+        <div class="card static">
+          <h3>שינוי בקבוצה קיימת?</h3>
+          <p>הקבוצה כבר מופיעה באתר? רוצים לעדכן אותנו על שינוי כלשהו? עדכנו אותנו דרך <a href="/עדכון-קבוצה-קיימת/">הטופס הזה</a>.</p>
+        </div>
+        <div class="card static">
+          <h3>פגישה לא פעילה? הודיעו לנו!</h3>
+          <p>הגעת לפגישה והיא לא התקיימה? אנא עדכנו אותנו <a href="/עדכון-לגבי-פגישה-לא-פעילה/">בטופס הזה</a> על פגישה לא פעילה. תודה על השירות.</p>
+        </div>
+      </div>
+      <p>לכל נושא אחר אתם מוזמנים/ות ליצור איתנו קשר דרך דף <a href="/contact/">צרו קשר</a>, בטלפון <a href={`tel:${site.phoneTel}`} dir="ltr">{site.phone}</a> או דרך המייל <a href={`mailto:${site.emails.web}`}>{site.emails.web}</a>.</p>
+    </section>
+  </div>
+</Base>
+
+<script>
+  const DAY_KEYS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
+  const weekday = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', weekday: 'short' }).format(new Date());
+  const todayKey = DAY_KEYS[['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(weekday)] ?? '';
+
+  const cards = [...document.querySelectorAll<HTMLElement>('.meeting')];
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('.tab')];
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('.day-chips .chip')];
+  const city = document.getElementById('f-city') as HTMLSelectElement;
+  const lang = document.getElementById('f-lang') as HTMLSelectElement;
+  const q = document.getElementById('f-q') as HTMLInputElement;
+  const countEl = document.getElementById('results-count')!;
+  const empty = document.getElementById('empty-state')!;
+
+  const params = new URLSearchParams(location.search);
+  const state = {
+    cat: params.get('cat') || 'physical',
+    day: params.has('day') ? params.get('day')! : 'today',
+    city: params.get('city') || '',
+    lang: params.get('lang') || '',
+    q: params.get('q') || '',
+  };
+  city.value = state.city;
+  lang.value = state.lang;
+  q.value = state.q;
+
+  function apply() {
+    const day = state.day === 'today' ? todayKey : state.day;
+    const words = state.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const card of cards) {
+      const d = card.dataset;
+      const ok =
+        d.cat === state.cat &&
+        (!day || d.day === day) &&
+        (!state.city || d.city === state.city) &&
+        (!state.lang || d.lang === state.lang) &&
+        words.every((w) => d.search!.includes(w));
+      card.hidden = !ok;
+      if (ok) shown++;
+    }
+    tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.cat === state.cat)));
+    chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.day === state.day)));
+    const dayLabel = state.day === 'today' ? ' היום' : '';
+    countEl.textContent = shown ? `נמצאו ${shown} פגישות${dayLabel}` : '';
+    empty.hidden = shown > 0;
+
+    const p = new URLSearchParams();
+    if (state.cat !== 'physical') p.set('cat', state.cat);
+    if (state.day !== 'today') p.set('day', state.day);
+    if (state.city) p.set('city', state.city);
+    if (state.lang) p.set('lang', state.lang);
+    if (state.q) p.set('q', state.q);
+    history.replaceState(null, '', p.toString() ? `?${p}` : location.pathname);
+  }
+
+  tabs.forEach((t) => t.addEventListener('click', () => { state.cat = t.dataset.cat!; apply(); }));
+  chips.forEach((c) => c.addEventListener('click', () => { state.day = c.dataset.day!; apply(); }));
+  city.addEventListener('change', () => { state.city = city.value; apply(); });
+  lang.addEventListener('change', () => { state.lang = lang.value; apply(); });
+  q.addEventListener('input', () => { state.q = q.value; apply(); });
+  apply();
+</script>

@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../config';
+---
+<Base title="העמוד לא נמצא">
+  <section class="page-hero">
+    <div class="container narrow">
+      <h1>העמוד לא נמצא</h1>
+    </div>
+  </section>
+  <div class="container narrow page-body center">
+    <p>ייתכן שהעמוד הועבר או שהקישור שגוי.</p>
+    <p>
+      <a class="button" href="/">לדף הבית</a>
+      <a class="button button-outline-dark" href="/meetings/">חיפוש פגישה</a>
+    </p>
+    <p>אפשר תמיד להתקשר לקו המידע: <a href={`tel:${site.phoneTel}`} dir="ltr">{site.phone}</a></p>
+  </div>
+</Base>

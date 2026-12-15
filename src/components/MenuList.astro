@@ -1,0 +1,40 @@
+---
+// One level of the main menu; calls itself for sub-menus.
+import type { NavItem } from '../data/navigation';
+
+interface Props {
+  items: NavItem[];
+  currentPath: string;
+  level?: number;
+}
+
+const { items, currentPath, level = 0 } = Astro.props;
+const isCurrent = (href?: string) => !!href && !href.startsWith('http') && (href === '/' ? currentPath === '/' : currentPath.startsWith(href));
+const holdsCurrent = (item: NavItem): boolean => isCurrent(item.href) || !!item.children?.some(holdsCurrent);
+---
+<ul class={level === 0 ? 'menu' : 'submenu'}>
+  {items.map((item) => (
+    <li class:list={['menu-item', { 'has-sub': item.children, 'is-current': holdsCurrent(item) }]}>
+      {item.href ? (
+        <a
+          href={item.href}
+          aria-current={item.href === currentPath ? 'page' : undefined}
+          target={item.external ? '_blank' : undefined}
+          rel={item.external ? 'noopener' : undefined}
+        >{item.label}</a>
+      ) : (
+        <button type="button" class="menu-label" aria-expanded="false">{item.label}</button>
+      )}
+      {item.children && (
+        <>
+          {item.href && (
+            <button type="button" class="sub-toggle" aria-expanded="false" aria-label={`פתיחת תפריט ${item.label}`}>
+              <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" /></svg>
+            </button>
+          )}
+          <Astro.self items={item.children} currentPath={currentPath} level={level + 1} />
+        </>
+      )}
+    </li>
+  ))}
+</ul>

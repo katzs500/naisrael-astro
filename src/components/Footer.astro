@@ -1,0 +1,22 @@
+---
+import { footerNav } from '../data/navigation';
+import { site } from '../config';
+const year = new Date().getFullYear();
+---
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <img src={encodeURI(site.logoWhite)} alt={site.name} width="170" height="57" loading="lazy" />
+      <p>קו המידע של מכורים אנונימיים: <a href={`tel:${site.phoneTel}`} dir="ltr">{site.phone}</a><br />גם בסופי שבוע וחגים</p>
+    </div>
+    <nav aria-label="קישורים בתחתית העמוד">
+      <ul class="footer-links">
+        {footerNav.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+      </ul>
+    </nav>
+  </div>
+  <div class="container footer-bottom">
+    <a href="/תקנון-האתר/">תקנון האתר</a>
+    <span>© כל הזכויות שמורות למכורים אנונימיים ישראל ({year})</span>
+  </div>
+</footer>

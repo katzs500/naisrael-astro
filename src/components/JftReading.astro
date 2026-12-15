@@ -1,0 +1,74 @@
+---
+// Shows one "רק להיום" reading.
+// live = true: on page load it swaps in today's reading (Israel time), so the
+// page is always current even if the site was built on another day.
+import type { CollectionEntry } from 'astro:content';
+import { site } from '../config';
+
+interface Props {
+  entry?: CollectionEntry<'jft'>;
+  live?: boolean;
+  compact?: boolean;
+}
+
+const { entry, live = false, compact = false } = Astro.props;
+const d = entry?.data;
+const audio = d ? `${site.jftAudioBase}${d.day.replace('-', '_')}.mp3` : '';
+---
+<article
+  class:list={['jft', { compact }]}
+  data-jft
+  data-jft-live={live ? 'true' : undefined}
+  data-jft-day={d?.day ?? ''}
+  data-audio-base={site.jftAudioBase}
+>
+  <p class="jft-date" data-jft-field="dateLabel">{d?.dateLabel}</p>
+  <h2 class="jft-title" data-jft-field="title">{d?.title}</h2>
+  <blockquote class="jft-quote">
+    <p data-jft-field="quote">{d?.quote}</p>
+    <cite data-jft-field="source">{d?.source}</cite>
+  </blockquote>
+  {compact ? (
+    <a class="button" href="/just-for-today/">לקריאת הקטע המלא</a>
+  ) : (
+    <>
+      <div class="jft-ornament" aria-hidden="true">❖</div>
+      <div class="jft-body" data-jft-html set:html={entry?.rendered?.html ?? ''} />
+      <div class="jft-ornament" aria-hidden="true">❖</div>
+      <p class="jft-thought"><strong>רק להיום:</strong> <span data-jft-field="thought">{d?.thought}</span></p>
+      <div class="jft-audio">
+        <p>להאזנה</p>
+        <audio controls preload="none" src={audio} data-jft-audio></audio>
+      </div>
+    </>
+  )}
+  <p class="jft-missing" hidden>הקטע של היום יעלה לאתר בקרוב. בינתיים מוצג הקטע האחרון שקיים באתר.</p>
+</article>
+
+<script>
+  // Swap in today's reading (Israel time) when the page was built on another day.
+  const key = (() => {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+    const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '01';
+    return `${get('month')}-${get('day')}`;
+  })();
+
+  document.querySelectorAll<HTMLElement>('[data-jft][data-jft-live]').forEach(async (box) => {
+    if (box.dataset.jftDay === key) return;
+    try {
+      const res = await fetch(`/just-for-today/${key}.json`);
+      if (!res.ok) throw new Error('missing');
+      const data = await res.json();
+      box.querySelectorAll<HTMLElement>('[data-jft-field]').forEach((el) => {
+        el.textContent = data[el.dataset.jftField as string] ?? '';
+      });
+      const html = box.querySelector<HTMLElement>('[data-jft-html]');
+      if (html) html.innerHTML = data.html;
+      const audio = box.querySelector<HTMLAudioElement>('[data-jft-audio]');
+      if (audio) audio.src = `${box.dataset.audioBase}${key.replace('-', '_')}.mp3`;
+      box.dataset.jftDay = key;
+    } catch {
+      box.querySelector<HTMLElement>('.jft-missing')?.removeAttribute('hidden');
+    }
+  });
+</script>

@@ -1,0 +1,40 @@
+---
+// Events page: the page text from src/content/pages (conferences, workshops…)
+// plus every post, newest first. To publish a new announcement, add a file
+// to src/content/pages with `type: post` (see README).
+import { render } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import PageHeader from '../../../components/PageHeader.astro';
+import { getPages, formatDate } from '../../../lib/pages';
+
+const all = await getPages();
+const page = all.find((e) => e.data.path === 'for-na-members/events-and-announcements');
+const posts = all
+  .filter((e) => e.data.type === 'post')
+  .sort((a, b) => (b.data.date?.getTime() ?? 0) - (a.data.date?.getTime() ?? 0));
+const Content = page ? (await render(page)).Content : null;
+---
+<Base title="הודעות ואירועים" description={page?.data.description}>
+  <PageHeader title="הודעות ואירועים" crumbs={[{ label: 'לחברי אנ-איי', href: '/for-na-members/' }, { label: 'הודעות ואירועים' }]} />
+  <div class="container page-body">
+    <h2 class="section-title">הודעות שירות</h2>
+    <div class="post-list">
+      {posts.map((p) => (
+        <a class="post-card" href={`/${p.data.path}/`}>
+          <time datetime={p.data.date?.toISOString().slice(0, 10)}>{formatDate(p.data.date)}</time>
+          <h3>{p.data.title}</h3>
+          {p.data.description && <p>{p.data.description}</p>}
+        </a>
+      ))}
+    </div>
+
+    {Content && (
+      <>
+        <h2 class="section-title">כנסים ואירועים</h2>
+        <div class="prose"><Content /></div>
+      </>
+    )}
+
+    <p class="muted">אתם מוזמנים ומוזמנות לעדכן אותנו לגבי אירועים חדשים דרך דף <a href="/contact/">צור קשר</a> או דרך המייל <a href="mailto:web@naisrael.org.il">web@naisrael.org.il</a>.</p>
+  </div>
+</Base>

@@ -1,0 +1,110 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import CallButton from '../components/CallButton.astro';
+import { site } from '../config';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  lang?: string;
+  dir?: 'rtl' | 'ltr';
+}
+
+const { title, description = site.description, image = site.ogImage, lang = 'he', dir = 'rtl' } = Astro.props;
+const fullTitle = title ? `${title} – ${site.name}` : site.name;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = new URL(encodeURI(image), Astro.site);
+const formEndpoint = import.meta.env.PUBLIC_FORM_ENDPOINT ?? '';
+const formAccessKey = import.meta.env.PUBLIC_FORM_ACCESS_KEY ?? '';
+---
+<!doctype html>
+<html lang={lang} dir={dir}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href={encodeURI(site.favicon)} />
+    <link rel="apple-touch-icon" href={encodeURI(site.appleIcon)} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={title ?? site.name} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content="he_IL" />
+    <meta name="theme-color" content="#1f4b99" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet" />
+    {site.googleAdsId && (
+      <>
+        <script async src={`https://www.googletagmanager.com/gtag/js?id=${site.googleAdsId}`}></script>
+        <script is:inline define:vars={{ adsId: site.googleAdsId }}>
+          window.dataLayer = window.dataLayer || [];
+          function gtag() { dataLayer.push(arguments); }
+          gtag('js', new Date());
+          gtag('config', adsId);
+        </script>
+      </>
+    )}
+  </head>
+  <body>
+    <a class="skip-link" href="#main">דילוג לתוכן</a>
+    <Header currentPath={decodeURI(Astro.url.pathname)} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+    <CallButton />
+
+    <!-- Sends every form on the site (contact, meeting updates, candidacy …). -->
+    <script is:inline define:vars={{ formEndpoint, formAccessKey, phone: site.phone }}>
+      document.addEventListener('submit', async (event) => {
+        const form = event.target.closest && event.target.closest('form[data-site-form]');
+        if (!form) return;
+        event.preventDefault();
+        const button = form.querySelector('button[type="submit"]');
+        let status = form.querySelector('.form-status');
+        if (!status) {
+          status = document.createElement('p');
+          status.className = 'form-status';
+          status.setAttribute('role', 'status');
+          form.appendChild(status);
+        }
+        const data = new FormData(form);
+        if (data.get('bot-field')) return;
+        if (button) button.disabled = true;
+        status.className = 'form-status';
+        status.textContent = 'שולח…';
+        try {
+          let response;
+          if (formEndpoint) {
+            // Web3Forms / Formspree / any service that accepts a normal form post
+            data.delete('bot-field');
+            if (formAccessKey) data.append('access_key', formAccessKey);
+            data.append('subject', 'טופס מהאתר: ' + (form.getAttribute('name') || ''));
+            response = await fetch(formEndpoint, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
+          } else {
+            // Netlify Forms
+            const body = form.enctype === 'multipart/form-data' ? data : new URLSearchParams(data).toString();
+            const headers = form.enctype === 'multipart/form-data' ? {} : { 'Content-Type': 'application/x-www-form-urlencoded' };
+            response = await fetch('/', { method: 'POST', headers, body });
+          }
+          if (!response.ok) throw new Error(String(response.status));
+          form.innerHTML = '<p class="form-success">תודה! הפרטים נשלחו בהצלחה. נחזור אליכם בהקדם.</p>';
+          form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch (error) {
+          status.className = 'form-status error';
+          status.textContent = 'השליחה לא הצליחה. אפשר לנסות שוב, או להתקשר לקו המידע ' + phone + '.';
+          if (button) button.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

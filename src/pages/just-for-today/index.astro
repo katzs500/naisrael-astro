@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro';
+import JftReading from '../../components/JftReading.astro';
+import { getBuildDayReading } from '../../lib/jft';
+
+const entry = await getBuildDayReading();
+---
+<Base title="רק להיום" description="קטע הקריאה היומי „רק להיום“ של מכורים אנונימיים.">
+  <section class="page-hero">
+    <div class="container narrow">
+      <nav class="breadcrumbs" aria-label="מיקום בעמוד"><a href="/">דף הבית</a> › <span>רק להיום</span></nav>
+      <h1>רק להיום</h1>
+    </div>
+  </section>
+  <div class="container narrow page-body">
+    <JftReading entry={entry} live />
+    <p class="muted center">
+      לאירועי אנ-איי נוספים בארץ ובעולם והודעות שירות <a href="/for-na-members/events-and-announcements/">לחצו כאן</a>.
+    </p>
+  </div>
+</Base>
